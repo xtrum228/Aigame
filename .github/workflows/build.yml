@@ -58,26 +58,28 @@ jobs:
         pip install cython==0.29.36 virtualenv
         pip install --upgrade buildozer
 
+    - name: Prepare Buildozer Spec
+      run: |
+        # Удаляем старый спек, если остался
+        rm -f buildozer.spec
+        # Создаем чистый конфиг
+        buildozer init
+        
+        # Надежная правка параметров в конфигурационном файле
+        sed -i 's/^#title =.*/title = Neon Racer/' buildozer.spec
+        sed -i 's/^#package.name =.*/package.name = neonracer/' buildozer.spec
+        sed -i 's/^#package.domain =.*/package.domain = org.cyber/' buildozer.spec
+        sed -i 's/^#source.include_exts =.*/source.include_exts = py/' buildozer.spec
+        sed -i 's/^#requirements =.*/requirements = python3,kivy/' buildozer.spec
+        sed -i 's/^#orientation =.*/orientation = portrait/' buildozer.spec
+        sed -i 's/^#fullscreen =.*/fullscreen = 1/' buildozer.spec
+        sed -i 's/^#android.api =.*/android.api = 33/' buildozer.spec
+        sed -i 's/^#android.minapi =.*/android.minapi = 24/' buildozer.spec
+
     - name: Build APK with Buildozer
       run: |
-        # Если buildozer.spec еще нет, создаем его
-        if [ ! -f "buildozer.spec" ]; then
-            buildozer init
-        fi
-        
-        # Автоматически правим важные параметры под Kivy-игру
-        sed -i 's/# title = My Application/title = Neon Racer/' buildozer.spec
-        sed -i 's/# package.name = myapp/package.name = neonracer/' buildozer.spec
-        sed -i 's/# package.domain = org.test/package.domain = com.cyber.game/' buildozer.spec
-        sed -i 's/# source.include_exts = py,png,jpg,kv,atlas/source.include_exts = py/' buildozer.spec
-        sed -i 's/# requirements = python3,kivy/requirements = python3,kivy/' buildozer.spec
-        sed -i 's/# orientation = portrait/orientation = portrait/' buildozer.spec
-        sed -i 's/# fullscreen = 0/fullscreen = 1/' buildozer.spec
-        sed -i 's/# android.api = 31/android.api = 33/' buildozer.spec
-        sed -i 's/# android.minapi = 21/android.minapi = 24/' buildozer.spec
-
-        # Запуск сборки с максимальным логом
-        buildozer -v android debug
+        # Запуск сборки в неинтерактивном режиме с выводом логов
+        yes | buildozer -v android debug
 
     - name: Upload APK artifact
       uses: actions/upload-artifact@v4
