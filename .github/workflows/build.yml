@@ -4,10 +4,11 @@ name: CI Build APK
 on:
   push:
     branches: [ main, master ]
+  workflow_dispatch:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     steps:
     - name: Checkout code
@@ -18,8 +19,15 @@ jobs:
       with:
         python-version: '3.10'
 
-    - name: Install dependencies
+    - name: Set up Java
+      uses: actions/setup-java@v4
+      with:
+        distribution: 'temurin'
+        java-version: '17'
+
+    - name: Install System Dependencies
       run: |
+        sudo dpkg --add-architecture i386
         sudo apt-get update
         sudo apt-get install -y \
             python3-pip \
@@ -35,29 +43,40 @@ jobs:
             libswscale-dev \
             libavformat-dev \
             libavcodec-dev \
-            zlib1g-dev
+            zlib1g-dev \
+            zlib1g:i386 \
+            libncurses5:i386 \
+            libstdc++6:i386 \
+            libbz2-1.0:i386 \
+            libffi-dev \
+            libltdl-dev
 
-    - name: Install Buildozer and Cython
+    - name: Install Buildozer, Cython and tools
       run: |
-        pip install --upgrade pip
-        pip install cython==0.29.36 buildozer
+        python -m pip install --upgrade pip
+        pip install --upgrade setuptools wheel
+        pip install cython==0.29.36 virtualenv
+        pip install --upgrade buildozer
 
     - name: Build APK with Buildozer
       run: |
-        # Инициализируем buildozer.spec если его нет
+        # Если buildozer.spec еще нет, создаем его
         if [ ! -f "buildozer.spec" ]; then
             buildozer init
-            # Автоматическая настройка под наш проект
-            sed -i 's/# title = My Application/title = Neon Racer/' buildozer.spec
-            sed -i 's/# package.name = myapp/package.name = neonracer/' buildozer.spec
-            sed -i 's/# package.domain = org.test/package.domain = com.cyber.game/' buildozer.spec
-            sed -i 's/# source.include_exts = py,png,jpg,kv,atlas/source.include_exts = py/' buildozer.spec
-            sed -i 's/# requirements = python3,kivy/requirements = python3,kivy/' buildozer.spec
-            sed -i 's/# orientation = portrait/orientation = portrait/' buildozer.spec
-            sed -i 's/# fullscreen = 0/fullscreen = 1/' buildozer.spec
         fi
         
-        # Запуск сборки
+        # Автоматически правим важные параметры под Kivy-игру
+        sed -i 's/# title = My Application/title = Neon Racer/' buildozer.spec
+        sed -i 's/# package.name = myapp/package.name = neonracer/' buildozer.spec
+        sed -i 's/# package.domain = org.test/package.domain = com.cyber.game/' buildozer.spec
+        sed -i 's/# source.include_exts = py,png,jpg,kv,atlas/source.include_exts = py/' buildozer.spec
+        sed -i 's/# requirements = python3,kivy/requirements = python3,kivy/' buildozer.spec
+        sed -i 's/# orientation = portrait/orientation = portrait/' buildozer.spec
+        sed -i 's/# fullscreen = 0/fullscreen = 1/' buildozer.spec
+        sed -i 's/# android.api = 31/android.api = 33/' buildozer.spec
+        sed -i 's/# android.minapi = 21/android.minapi = 24/' buildozer.spec
+
+        # Запуск сборки с максимальным логом
         buildozer -v android debug
 
     - name: Upload APK artifact
